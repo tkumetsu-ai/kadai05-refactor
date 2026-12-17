@@ -3,7 +3,7 @@
 //  localStorage はブラウザにしかないので、loadTrips と saveTrips は画面が動き始めてから呼ぶ
 //＝＝＝＝＝＝＝＝＝＝＝＝＝＝＝＝＝＝＝＝＝＝＝＝＝＝＝＝＝
 
-import { byDate } from "@/lib/date";
+import { byDate, todayString } from "@/lib/date";
 import type { Place, Trip } from "@/lib/types";
 
 const STORAGE_KEY = "weather-trips";    // 旅行を保存する localStorage のキー（元のアプリと同じ）
@@ -54,4 +54,10 @@ export function saveTrips(trips: Trip[]): Trip[]{
 // 旅行に含まれる日（訪問先がある日。なければ出発日）
 export function tripDays(trip: Trip): string[]{
     return trip.places.length ? [...new Set(trip.places.map(p => p.date))] : [trip.date];
+}
+
+// 最初に選ぶ旅行：これから行く旅行のうち一番近いもの（なければ最初の旅行）
+export function firstTripId(trips: Trip[]): string | null{
+    const next = trips.find(t => tripDays(t).slice(-1)[0] >= todayString()) || trips[0];
+    return next ? next.id : null;
 }

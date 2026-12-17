@@ -26,14 +26,14 @@
 | `css/style.css` | `app/globals.css` | 済（同じ内容） |
 | `utils.js` | `lib/date.ts` | 済 |
 | `checklist.js` | `lib/checklist.ts` | 済 |
-| `weather-api.js` | `lib/weather.ts`、`app/api/weather/route.ts` | 一部（画面側の取得が残り。段階2） |
-| `weather-icons.js` | `lib/weather.ts`、`components/WeatherIcon.tsx` | 一部（絵が残り。段階2） |
+| `weather-api.js` | `lib/weather.ts`、`app/api/weather/route.ts`、`components/useWeather.ts` | 済 |
+| `weather-icons.js` | `lib/weather.ts`、`lib/weather-art.ts`、`components/WeatherIcon.tsx` | 済 |
 | `storage.js` | `lib/storage.ts` | 済 |
 | `message.js` | `lib/message.ts` | 済 |
-| `state.js`、`main.js` | `components/TripPlanner.tsx` | 段階2 |
-| `hero.js` | `components/Hero.tsx` | 段階2 |
-| `timeline.js` | `components/Timeline.tsx` | 段階2 |
-| `pack.js` | `components/PackList.tsx` | 段階2 |
+| `state.js`、`main.js` | `components/TripPlanner.tsx` | 一部（スマホ用メニューは段階6） |
+| `hero.js` | `components/Hero.tsx` | 済 |
+| `timeline.js` | `components/Timeline.tsx` | 一部（表示は済。つまみと「…」は段階5） |
+| `pack.js` | `components/PackList.tsx` | 済 |
 | `ui.js` | `components/Dialog.tsx`、`components/Toast.tsx` | 段階3 |
 | `trips.js` | `components/TripsDialog.tsx` | 段階3 |
 | `place-search.js` | `lib/place-search.ts` | 段階3 |
@@ -65,12 +65,12 @@
 
 ## 段階2：見るだけの画面を作る
 
-- [ ] `TripPlanner.tsx`（`"use client"`）：旅行の一覧、選択中の旅行・日・訪問先、天気の結果をまとめて持つ
-- [ ] 天気の取得：`/api/weather` を呼ぶ。切り替え後に届いた古い結果は捨てる
-- [ ] `route.ts`：通信エラーの処理、15秒の時間制限、座標を小数3桁にそろえる処理を足す
-- [ ] `WeatherIcon.tsx`：アイコンとイラスト
-- [ ] `Hero.tsx`、`Timeline.tsx`（表示のみ）、`PackList.tsx`（チェックの保存を含む）
-- [ ] プランが1つもないときの画面
+- [x] `TripPlanner.tsx`（`"use client"`）：旅行の一覧、選択中の旅行・日・訪問先、天気の結果をまとめて持つ
+- [x] 天気の取得：`/api/weather` を呼ぶ。結果を場所ごとに持ち、切り替え後に古い結果が届いても混ざらないようにする
+- [x] `route.ts`：通信エラーの処理、15秒の時間制限、座標を小数3桁にそろえる処理を足す
+- [x] `WeatherIcon.tsx`：アイコンとイラスト
+- [x] `Hero.tsx`、`Timeline.tsx`（表示のみ）、`PackList.tsx`（チェックの保存を含む）
+- [x] プランが1つもないときの画面
 
 確認用の旅行データは、ブラウザの開発者ツールで localStorage に入れる。
 
@@ -106,7 +106,7 @@
 
 ## 段階6：仕上げと公開
 
-- [ ] スマホ用メニュー（旅程・地図・持ち物・追加）
+- [ ] スマホ用メニュー（旅程・地図・持ち物・追加）と、旅程の上の「準備する」ボタン
 - [ ] 元のアプリと並べて、PC幅とスマホ幅で全機能を見比べる
 - [ ] README を書き直す
 - [ ] 公開先に `OPENWEATHER_API_KEY` を設定して公開する

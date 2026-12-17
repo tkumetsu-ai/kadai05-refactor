@@ -68,3 +68,12 @@ export type WxType =
 // 画面上部のイラスト（天気の絵と、添える持ち物）
 export type WxScene = "sunny" | "cloudy" | "fog" | "rain" | "snow" | "sleet" | "thunder";
 export type WxProp = "hat" | "umbrella" | "scarf" | "none";
+
+// 訪問先1件の天気の取得結果。まだ届いていなければ undefined にする
+export type PlaceWeather = {
+  data: ForecastData | null; // 取得できなければ null
+  visitItems: Forecast[] | null; // 訪問日の日中の予報。なければ null
+  badKey: boolean; // サーバーのAPIキーが未設定か、使えない
+};
+// 訪問先の id → 天気
+export type WeatherByPlace = Record<string, PlaceWeather | undefined>;
