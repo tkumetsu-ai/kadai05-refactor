@@ -22,7 +22,7 @@ body{
     margin: 0;
     background-color: #fff;
     color: var(--navy);
-    font-family: "Zen Maru Gothic", "Hiragino Maru Gothic ProN", sans-serif;
+    font-family: var(--font-zen-maru), "Hiragino Maru Gothic ProN", sans-serif;
     font-weight: 500;
     font-size: 16px;
     line-height: 1.6;
@@ -847,7 +847,7 @@ dialog .message{
     border-radius: 99px;
     padding: 3px 12px;
     color: var(--navy);
-    font-family: "Zen Maru Gothic", sans-serif;
+    font-family: var(--font-zen-maru), sans-serif;
     font-size: 14px;
     font-weight: 700;
 }
