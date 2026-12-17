@@ -12,8 +12,8 @@ function locationKey(place: { lat: number; lon: number }): string {
   return `${place.lat.toFixed(3)},${place.lon.toFixed(3)}`;
 }
 
-async function fetchForecast(key: string): Promise<Result> {
-  const [lat, lon] = key.split(",");
+// 場所1か所の天気を取得する（地図の吹き出しでも使う）
+export async function fetchForecast(lat: number | string, lon: number | string): Promise<Result> {
   try {
     const res = await fetch(`/api/weather?lat=${lat}&lon=${lon}`);
     const body = await res.json();
@@ -43,7 +43,7 @@ export function useWeather(places: Place[]) {
     });
     if (needed.length === 0) return;
     // 全部そろってから表示する（1か所ずつ出すと、一言が何度も変わってしまう）
-    Promise.all(needed.map(fetchForecast)).then((list) => {
+    Promise.all(needed.map((key) => fetchForecast(...(key.split(",") as [string, string])))).then((list) => {
       if (cancelled) return;
       setResults((prev) => ({ ...prev, ...Object.fromEntries(needed.map((key, i) => [key, list[i]])) }));
     });

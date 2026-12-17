@@ -9,6 +9,8 @@ import Hero from "@/components/Hero";
 import PackList from "@/components/PackList";
 import PlaceDialog from "@/components/PlaceDialog";
 import Timeline from "@/components/Timeline";
+import type { MapFocus } from "@/components/TripMap";
+import TripMap from "@/components/TripMapLoader";
 import Toast, { type ToastContent } from "@/components/Toast";
 import TripsDialog, { type PendingPlace } from "@/components/TripsDialog";
 import { useWeather } from "@/components/useWeather";
@@ -38,6 +40,8 @@ export default function TripPlanner() {
   const [addDate, setAddDate] = useState<string | null>(null); // 「追加する日」を手で変えたときの日付
   const [dialog, setDialog] = useState<OpenDialog | null>(null);
   const [toast, setToast] = useState<ToastContent | null>(null);
+  const [mapOpen, setMapOpen] = useState(false); // 地図の拡大表示
+  const [mapFocus, setMapFocus] = useState<MapFocus | null>(null);
   const addForm = useRef<AddPlaceHandle>(null);
 
   const trip = trips.find((t) => t.id === tripId);
@@ -77,12 +81,17 @@ export default function TripPlanner() {
   }
   function selectDay(newDay: string) {
     setPickedDay(newDay);
-    setPickedPlaceId(trip?.places.find((p) => p.date === newDay)?.id ?? null);
     setAddDate(null);
+    const first = trip?.places.find((p) => p.date === newDay);
+    if (first) selectPlace(first.id);
   }
+  // 訪問先を選ぶ：地図をその場所へ動かす
   function selectPlace(id: string) {
-    const newDay = trip?.places.find((p) => p.id === id)?.date ?? null;
+    const selected = trip?.places.find((p) => p.id === id);
+    if (!selected) return;
+    const newDay = selected.date;
     setPickedPlaceId(id);
+    setMapFocus((prev) => ({ lat: selected.lat, lon: selected.lon, n: (prev?.n ?? 0) + 1 }));
     setPickedDay(newDay);
     if (newDay !== day) setAddDate(null);
   }
@@ -93,6 +102,7 @@ export default function TripPlanner() {
     changeTrips((list) => [...list, created]);
     selectTrip(created.id);
     closeDialog();
+    setMapOpen(false);
     if (firstPlace) {
       commitAdd(created.id, firstPlace.found, date);
       scrollTo(0, 0); // 新しいプランに切り替わったことが分かるように、上から見せる
@@ -185,7 +195,8 @@ export default function TripPlanner() {
     <>
       {trip ? (
         <>
-          <section className="hero">
+          {/* 地図の拡大表示中は、後ろの画面を操作できないようにする（inert） */}
+          <section className="hero" inert={mapOpen}>
             <div className="wrap">
               <header className="top">
                 <Brand />
@@ -209,9 +220,20 @@ export default function TripPlanner() {
           </section>
 
           <main className="wrap">
-            <div className="col-main">
+            <div className="col-main" inert={mapOpen}>
               <section id="plan" className="card" aria-label="旅程">
                 <AddPlaceForm ref={addForm} date={addDate ?? day} onChangeDate={setAddDate} onAdd={requestAdd} />
+                {trip.places.length > 0 && (
+                  <div id="plan-tools">
+                    <button type="button" id="check-map" className="pill" onClick={() => setMapOpen(true)}>
+                      <svg className="icon" viewBox="0 0 24 24" aria-hidden="true">
+                        <path d="M12 21s6-6 6-11a6 6 0 0 0-12 0c0 5 6 11 6 11z" />
+                        <circle cx="12" cy="10" r="2" />
+                      </svg>
+                      地図を確認する
+                    </button>
+                  </div>
+                )}
                 <Timeline
                   trip={trip}
                   weather={weather}
@@ -222,7 +244,17 @@ export default function TripPlanner() {
               </section>
             </div>
             <aside className="col-side">
-              <PackList trip={trip} weather={weather} onCheck={checkItem} />
+              <div inert={mapOpen}>
+                <PackList trip={trip} weather={weather} onCheck={checkItem} />
+              </div>
+              <TripMap
+                trip={trip}
+                open={mapOpen}
+                focus={mapFocus}
+                onOpenChange={setMapOpen}
+                onSelectPlace={selectPlace}
+                onAddPlace={requestAdd}
+              />
             </aside>
           </main>
         </>

@@ -39,7 +39,7 @@
 | `place-search.js` | `lib/place-search.ts` | 済 |
 | `suggest.js` | `components/SuggestInput.tsx` | 済 |
 | `places.js` | `components/AddPlaceForm.tsx`、`components/PlaceDialog.tsx`、`components/FarDialog.tsx` | 済 |
-| `map.js` | `components/TripMap.tsx` | 段階4 |
+| `map.js` | `components/TripMap.tsx`、`components/TripMapLoader.tsx` | 一部（「近くの観光地を見る」は段階5） |
 | `schedule.js` | `lib/schedule.ts`、`components/Timeline.tsx`、`components/StopMenu.tsx` | 一部（計算は済。画面は段階5） |
 | `spots.js` | `lib/spots.ts`、`components/Spots.tsx` | 段階5 |
 | `api-key.js` | なし | 移さない |
@@ -88,10 +88,10 @@
 
 ## 段階4：地図
 
-- [ ] `leaflet` と `@types/leaflet` を追加する
-- [ ] `TripMap.tsx`：番号付きのピン、順路の線、訪問先の選択との連動
-- [ ] 拡大表示
-- [ ] 地図を押したときの吹き出し（今日の天気・旅程に追加）
+- [x] `leaflet` と `@types/leaflet` を追加する
+- [x] `TripMap.tsx`：番号付きのピン、順路の線、訪問先の選択との連動
+- [x] 拡大表示
+- [x] 地図を押したときの吹き出し（今日の天気・旅程に追加）
 
 **完了の目安**：ピンと旅程の選択が連動し、`npm run build` が通る
 
