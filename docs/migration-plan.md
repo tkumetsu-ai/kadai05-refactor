@@ -32,13 +32,13 @@
 | `message.js` | `lib/message.ts` | 済 |
 | `state.js`、`main.js` | `components/TripPlanner.tsx` | 一部（スマホ用メニューは段階6） |
 | `hero.js` | `components/Hero.tsx` | 済 |
-| `timeline.js` | `components/Timeline.tsx` | 一部（表示は済。つまみと「…」は段階5） |
+| `timeline.js` | `components/Timeline.tsx` | 一部（表示は済。つまみと「…」のメニューは段階5） |
 | `pack.js` | `components/PackList.tsx` | 済 |
-| `ui.js` | `components/Dialog.tsx`、`components/Toast.tsx` | 段階3 |
-| `trips.js` | `components/TripsDialog.tsx` | 段階3 |
-| `place-search.js` | `lib/place-search.ts` | 段階3 |
-| `suggest.js` | `components/SuggestInput.tsx` | 段階3 |
-| `places.js` | `components/AddPlaceForm.tsx`、`components/PlaceDialog.tsx` | 段階3 |
+| `ui.js` | `components/Dialog.tsx`、`components/Toast.tsx`、`components/Message.tsx` | 済 |
+| `trips.js` | `components/TripsDialog.tsx`、`lib/trips.ts` | 済 |
+| `place-search.js` | `lib/place-search.ts` | 済 |
+| `suggest.js` | `components/SuggestInput.tsx` | 済 |
+| `places.js` | `components/AddPlaceForm.tsx`、`components/PlaceDialog.tsx`、`components/FarDialog.tsx` | 済 |
 | `map.js` | `components/TripMap.tsx` | 段階4 |
 | `schedule.js` | `lib/schedule.ts`、`components/Timeline.tsx`、`components/StopMenu.tsx` | 一部（計算は済。画面は段階5） |
 | `spots.js` | `lib/spots.ts`、`components/Spots.tsx` | 段階5 |
@@ -78,11 +78,11 @@
 
 ## 段階3：旅行と訪問先を操作できるようにする
 
-- [ ] `Dialog.tsx`（外側を押すと閉じる）と `Toast.tsx`（元に戻す）
-- [ ] 旅行の作成・切り替え・編集・削除。出発日を変えたら訪問日も同じ日数だけずらす
-- [ ] `lib/place-search.ts`：国土地理院・Wikipedia・Photon の検索。`$.ajax` を `fetch` に変える
-- [ ] `SuggestInput.tsx`：入力候補。漢字変換の途中では検索しない、↑↓・Enter・Esc で操作できる
-- [ ] 訪問先の追加・編集・削除、14日以上離れた日に追加するときの確認
+- [x] `Dialog.tsx`（外側を押すと閉じる）と `Toast.tsx`（元に戻す）
+- [x] 旅行の作成・切り替え・編集・削除。出発日を変えたら訪問日も同じ日数だけずらす
+- [x] `lib/place-search.ts`：国土地理院・Wikipedia・Photon の検索。`$.ajax` を `fetch` に変える
+- [x] `SuggestInput.tsx`：入力候補。漢字変換の途中では検索しない、↑↓・Enter・Esc で操作できる
+- [x] 訪問先の追加・編集・削除、14日以上離れた日に追加するときの確認
 
 **完了の目安**：何もない状態から、旅行を作って訪問先を追加し、再読み込みしても残っている。ここで中心の機能がそろう
 
@@ -98,7 +98,7 @@
 ## 段階5：日程の変更と観光地
 
 - [ ] `sortablejs` と `@types/sortablejs` を追加し、ドラッグで並べ替えられるようにする
-- [ ] 「…」メニュー（日付を変更・上へ・下へ・編集・削除）と、矢印キーでの移動
+- [ ] 「…」メニュー（日付を変更・上へ・下へ・編集・削除）と、矢印キーでの移動。段階3では「…」を押すと編集画面が直接開くので、メニューに変える
 - [ ] `lib/spots.ts`、`Spots.tsx`：近くの観光地、旅程への追加、地図の丸印
 - [ ] 地図の吹き出しの「近くの観光地を見る」
 
@@ -126,7 +126,7 @@
 5. **市区町村名の表（`muni.js`）は普通の JSON ではない**
    国土地理院のスクリプトで、`window.GSI` に値を入れる。元と同じように script として読み込む。
 6. **観光地の距離計算が地図に頼っている**
-   `map.distance` を使っているので、緯度経度から距離を出す関数を `lib/` に作って置き換える。
+   `map.distance` を使っているので、段階3で作った `lib/distance.ts` に置き換える。
 7. **`/api/weather` は誰でも呼べる**
    公開すると、他人の利用で OpenWeather の無料枠を使い切られる可能性がある。公開前に、呼び出し回数の制限を検討する。
 

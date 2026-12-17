@@ -10,10 +10,11 @@ type Props = {
   weather: WeatherByPlace;
   selectedPlaceId: string | null;
   onSelectPlace: (id: string) => void;
+  onEditPlace: (id: string) => void;
 };
 
 // 旅程（日ごとの訪問先）。順番や日にちを変える操作は段階5で付ける
-export default function Timeline({ trip, weather, selectedPlaceId, onSelectPlace }: Props) {
+export default function Timeline({ trip, weather, selectedPlaceId, onSelectPlace, onEditPlace }: Props) {
   if (trip.places.length === 0) {
     return (
       <div id="timeline">
@@ -37,6 +38,7 @@ export default function Timeline({ trip, weather, selectedPlaceId, onSelectPlace
                   weather={weather[place.id]}
                   selected={place.id === selectedPlaceId}
                   onSelect={() => onSelectPlace(place.id)}
+                  onEdit={() => onEditPlace(place.id)}
                 />
               ))}
             </ol>
@@ -53,10 +55,11 @@ type StopProps = {
   weather: PlaceWeather | undefined;
   selected: boolean;
   onSelect: () => void;
+  onEdit: () => void;
 };
 
 // 訪問先1件
-function Stop({ place, number, weather, selected, onSelect }: StopProps) {
+function Stop({ place, number, weather, selected, onSelect, onEdit }: StopProps) {
   return (
     <li className={selected ? "stop selected" : "stop"} data-id={place.id}>
       {/* 番号も、名前と同じように押して選べる（キーボードでは名前のボタンを使う） */}
@@ -72,6 +75,10 @@ function Stop({ place, number, weather, selected, onSelect }: StopProps) {
             <span>{place.title}</span>
           </button>
           <StopWeather place={place} weather={weather} />
+          {/* 段階5でメニュー（日付を変更・上へ・下へなど）に変える */}
+          <button type="button" className="round edit-stop" aria-label={`${place.name}を編集`} aria-haspopup="dialog" onClick={onEdit}>
+            …
+          </button>
         </div>
         {weather?.data && weather.visitItems && <Hours items={weather.visitItems} city={weather.data.city} />}
       </div>

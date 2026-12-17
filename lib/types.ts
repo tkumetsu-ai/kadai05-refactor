@@ -77,3 +77,11 @@ export type PlaceWeather = {
 };
 // 訪問先の id → 天気
 export type WeatherByPlace = Record<string, PlaceWeather | undefined>;
+
+// 検索などで見つけた場所の候補。名前のない住所だけの候補では name が空になる
+export type Candidate = {
+  name: string;
+  address: string;
+  lat: number;
+  lon: number;
+};
