@@ -26,10 +26,10 @@
 | `css/style.css` | `app/globals.css` | 済（同じ内容） |
 | `utils.js` | `lib/date.ts` | 済 |
 | `checklist.js` | `lib/checklist.ts` | 済 |
-| `weather-api.js` | `lib/weather.ts`、`app/api/weather/route.ts` | 一部（`groupByDay`・`visitHours`・画面側の取得が残り） |
-| `weather-icons.js` | `lib/weather.ts`、`components/WeatherIcon.tsx` | 一部（`wxType` のみ済） |
-| `storage.js` | `lib/storage.ts` | 段階1 |
-| `message.js` | `lib/message.ts` | 段階1 |
+| `weather-api.js` | `lib/weather.ts`、`app/api/weather/route.ts` | 一部（画面側の取得が残り。段階2） |
+| `weather-icons.js` | `lib/weather.ts`、`components/WeatherIcon.tsx` | 一部（絵が残り。段階2） |
+| `storage.js` | `lib/storage.ts` | 済 |
+| `message.js` | `lib/message.ts` | 済 |
 | `state.js`、`main.js` | `components/TripPlanner.tsx` | 段階2 |
 | `hero.js` | `components/Hero.tsx` | 段階2 |
 | `timeline.js` | `components/Timeline.tsx` | 段階2 |
@@ -40,7 +40,7 @@
 | `suggest.js` | `components/SuggestInput.tsx` | 段階3 |
 | `places.js` | `components/AddPlaceForm.tsx`、`components/PlaceDialog.tsx` | 段階3 |
 | `map.js` | `components/TripMap.tsx` | 段階4 |
-| `schedule.js` | `lib/schedule.ts`、`components/Timeline.tsx`、`components/StopMenu.tsx` | 段階1・5 |
+| `schedule.js` | `lib/schedule.ts`、`components/Timeline.tsx`、`components/StopMenu.tsx` | 一部（計算は済。画面は段階5） |
 | `spots.js` | `lib/spots.ts`、`components/Spots.tsx` | 段階5 |
 | `api-key.js` | なし | 移さない |
 
@@ -55,11 +55,11 @@
 
 ## 段階1：画面に触らない処理を移す
 
-- [ ] `lib/types.ts`：`Trip` と `ForecastData`（`list` と、`timezone`・`sunrise`・`sunset` を持つ `city`）を追加し、`Place` に `address` と `title` を足す
-- [ ] `lib/storage.ts`：旅行の読み込み・保存。キー名 `weather-trips` と保存形式は元のまま。古い形式の変換も移し、`id` は文字列にそろえる
-- [ ] `lib/weather.ts`：`groupByDay`、`visitHours`、`wxWorst`、`wxLabel`
-- [ ] `lib/message.ts`：一言メッセージ
-- [ ] `lib/schedule.ts`：`timelineDays`、並べ替え、上下の移動。画面から並びを読む `readTimeline` は使わず、データから計算する形に変える
+- [x] `lib/types.ts`：`Trip` と `ForecastData`（`list` と、`timezone`・`sunrise`・`sunset` を持つ `city`）を追加し、`Place` に `address` と `title` を足す
+- [x] `lib/storage.ts`：旅行の読み込み・保存。キー名 `weather-trips` と保存形式は元のまま。古い形式の変換も移し、`id` は文字列にそろえる
+- [x] `lib/weather.ts`：`groupByDay`、`visitHours`、`wxWorst`、`wxLabel`
+- [x] `lib/message.ts`：一言メッセージ
+- [x] `lib/schedule.ts`：`timelineDays`、並べ替え、上下の移動。画面から並びを読む `readTimeline` は使わず、データから計算する形に変える
 
 **完了の目安**：型チェックが通り、同じ入力で元の関数と結果が一致する（`checklist.ts` と同じ確認方法）
 
