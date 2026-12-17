@@ -1,13 +1,13 @@
 "use client";
 
-import { use, useCallback, useEffect, useRef, useState } from "react";
+import { use, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { browser } from "react-dom";
 import { reverseGeocode } from "@/lib/place-search";
 import AddPlaceForm, { type AddPlaceHandle } from "@/components/AddPlaceForm";
 import { Brand, LogoMark } from "@/components/Brand";
 import FarDialog from "@/components/FarDialog";
 import Hero from "@/components/Hero";
-import PackList from "@/components/PackList";
+import PackList, { checklistOf, progressText } from "@/components/PackList";
 import PlaceDialog from "@/components/PlaceDialog";
 import DateDialog from "@/components/DateDialog";
 import Spots, { SPOTS_FIRST } from "@/components/Spots";
@@ -52,6 +52,21 @@ export default function TripPlanner() {
   const [stopFocus, setStopFocus] = useState<StopFocus | null>(null);
   const [spotsAt, setSpotsAt] = useState<SpotTarget | null>(null); // 地図で選んだ「近くの観光地を見る」場所
   const [allSpots, setAllSpots] = useState(false); // 「もっと見る」を押した
+  const [tab, setTab] = useState<Tab>("plan"); // スマホで表示している画面
+  const [isNarrow, setIsNarrow] = useState(() => narrowQuery().matches); // スマホの幅か
+
+  // CSS が body の data-tab を見て、スマホで表示する画面を切り替える
+  // 地図の部品が「表示されたので大きさを測り直す」より先に切り替えるため、useLayoutEffect を使う
+  // （useEffect では子の部品の処理が先に動き、地図は隠れたまま大きさ0で測ってしまう）
+  useLayoutEffect(() => {
+    document.body.dataset.tab = tab;
+  }, [tab]);
+  useEffect(() => {
+    const query = narrowQuery();
+    const update = () => setIsNarrow(query.matches);
+    query.addEventListener("change", update);
+    return () => query.removeEventListener("change", update);
+  }, []);
   const addForm = useRef<AddPlaceHandle>(null);
 
   const trip = trips.find((t) => t.id === tripId);
@@ -82,6 +97,22 @@ export default function TripPlanner() {
   function changeSpotTarget(target: SpotTarget | null) {
     setSpotsAt(target);
     setAllSpots(false);
+  }
+
+  // ＝＝＝ スマホの画面切り替え ＝＝＝
+  function showTab(name: Tab | "add") {
+    if (name === "add") {
+      // 「追加」は画面の切り替えではなく、旅程の検索欄を選ぶ操作
+      setTab("plan");
+      setTimeout(() => {
+        const input = document.getElementById("add-query");
+        input?.focus();
+        input?.scrollIntoView({ block: "center" });
+      });
+      return;
+    }
+    setTab(name);
+    setTimeout(() => document.querySelector("main")?.scrollIntoView({ block: "start" }));
   }
 
   // ＝＝＝ 保存 ＝＝＝
@@ -129,6 +160,7 @@ export default function TripPlanner() {
     selectTrip(created.id);
     closeDialog();
     setMapOpen(false);
+    setTab("plan");
     if (firstPlace) {
       commitAdd(created.id, firstPlace.found, date);
       scrollTo(0, 0); // 新しいプランに切り替わったことが分かるように、上から見せる
@@ -259,6 +291,7 @@ export default function TripPlanner() {
 
   const openTrips = (startWithForm: boolean, firstPlace: PendingPlace | null = null) =>
     setDialog({ type: "trips", startWithForm, firstPlace });
+  const packItems = trip ? checklistOf(trip, weather) : [];
   const editingPlace = dialog?.type === "place" ? trip?.places.find((p) => p.id === dialog.placeId) : undefined;
   const datePlace = dialog?.type === "date" ? trip?.places.find((p) => p.id === dialog.placeId) : undefined;
 
@@ -294,6 +327,14 @@ export default function TripPlanner() {
             <div className="col-main" inert={mapOpen}>
               <section id="plan" className="card" aria-label="旅程">
                 <AddPlaceForm ref={addForm} date={addDate ?? day} onChangeDate={setAddDate} onAdd={requestAdd} />
+                {packItems.length > 0 && (
+                  <button type="button" id="pack-banner" onClick={() => showTab("pack")}>
+                    <span>
+                      <b>持ち物</b> <span className="pack-left">{progressText(packItems, trip)}</span>
+                    </span>
+                    <span className="button">準備する</span>
+                  </button>
+                )}
                 {trip.places.length > 0 && (
                   <div id="plan-tools">
                     <button type="button" id="check-map" className="pill" onClick={() => setMapOpen(true)}>
@@ -336,9 +377,7 @@ export default function TripPlanner() {
               />
             </div>
             <aside className="col-side">
-              <div inert={mapOpen}>
-                <PackList trip={trip} weather={weather} onCheck={checkItem} />
-              </div>
+              <PackList trip={trip} weather={weather} onCheck={checkItem} inert={mapOpen} />
               <TripMap
                 trip={trip}
                 open={mapOpen}
@@ -347,14 +386,32 @@ export default function TripPlanner() {
                 onSelectPlace={selectPlace}
                 onAddPlace={(found) => requestAdd(found)}
                 spots={shownSpots}
+                shown={!isNarrow || tab === "map"}
                 onFindSpots={(target) => {
                   setMapOpen(false);
+                  setTab("plan");
                   changeSpotTarget(target);
                   document.getElementById("nearby")?.scrollIntoView({ block: "start" });
                 }}
               />
             </aside>
           </main>
+
+          {/* スマホ用メニュー */}
+          <nav id="tabs" aria-label="メニュー" inert={mapOpen}>
+            {TABS.map(([name, label, icon]) => (
+              <button
+                key={name}
+                type="button"
+                className={name === "add" ? "tab-add" : undefined}
+                aria-current={name === tab ? "page" : undefined}
+                onClick={() => showTab(name)}
+              >
+                <svg className="icon" viewBox="0 0 24 24" aria-hidden="true" dangerouslySetInnerHTML={{ __html: icon }} />
+                {label}
+              </button>
+            ))}
+          </nav>
         </>
       ) : (
         <FirstTrip onCreate={() => openTrips(true)} />
@@ -400,6 +457,22 @@ export default function TripPlanner() {
       <Toast toast={toast} onClose={closeToast} />
     </>
   );
+}
+
+// スマホで表示する画面
+type Tab = "plan" | "map" | "pack";
+
+// スマホ用メニューのボタン：[画面, 文字, アイコンの絵]
+const TABS: [Tab | "add", string, string][] = [
+  ["plan", "旅程", '<circle cx="6" cy="18" r="2"/><circle cx="18" cy="6" r="2"/><path d="M8 18h7a3 3 0 0 0 0-6H9a3 3 0 0 1 0-6h7"/>'],
+  ["map", "地図", '<path d="M12 21s6-6 6-11a6 6 0 0 0-12 0c0 5 6 11 6 11z"/><circle cx="12" cy="10" r="2"/>'],
+  ["pack", "持ち物", '<path d="M5 8h14v12H5zM9 8V5h6v3"/>'],
+  ["add", "追加", '<path d="M12 5v14M5 12h14"/>'],
+];
+
+// スマホの幅（globals.css の @media (max-width: 800px) と同じ）
+function narrowQuery(): MediaQueryList {
+  return matchMedia("(max-width: 800px)");
 }
 
 // プランが1つもないときの画面

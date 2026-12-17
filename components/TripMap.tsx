@@ -30,6 +30,7 @@ type Props = {
   onAddPlace: (found: Candidate) => void;
   spots: Spot[]; // 地図に丸で出す観光地（一覧に出ている分）
   onFindSpots: (target: { lat: number; lon: number; name: string }) => void; // 「近くの観光地を見る」
+  shown: boolean; // 表示されているか（スマホでは、地図の画面を選んだときだけ表示される）
 };
 
 // 地図を押したときの吹き出しの中身
@@ -42,7 +43,7 @@ type PopupState = {
   weather: { data: ForecastData | null; badKey: boolean } | null;
 };
 
-export default function TripMap({ trip, open, focus, onOpenChange, onSelectPlace, onAddPlace, spots, onFindSpots }: Props) {
+export default function TripMap({ trip, open, focus, onOpenChange, onSelectPlace, onAddPlace, spots, onFindSpots, shown }: Props) {
   const mapElement = useRef<HTMLDivElement>(null);
   const mapRef = useRef<L.Map | null>(null);
   const tripLayer = useRef<L.LayerGroup | null>(null); // 訪問先のピンと順路
@@ -103,12 +104,14 @@ export default function TripMap({ trip, open, focus, onOpenChange, onSelectPlace
   }, [popup]);
 
   // ＝＝＝ 訪問先のピンと順路 ＝＝＝
-  // 訪問先の場所や名前が変わったときと、拡大表示を切り替えたときに描き直し、全体が入るように合わせる
+  // 訪問先の場所や名前が変わったときと、拡大表示や表示・非表示を切り替えたときに描き直し、全体が入るように合わせる
+  // 隠れている間は地図の大きさが分からないので、表示されたときに大きさを測り直す
   const placesKey = JSON.stringify(trip.places.map((p) => [p.id, p.name, p.lat, p.lon]));
   useEffect(() => {
     const map = mapRef.current;
     const layer = tripLayer.current;
-    if (!map || !layer) return;
+    if (!map || !layer || !shown) return;
+    map.invalidateSize({ pan: false });
     const places: { id: string; name: string; lat: number; lon: number }[] = JSON.parse(placesKey).map(
       ([id, name, lat, lon]: [string, string, number, number]) => ({ id, name, lat, lon }),
     );
@@ -140,7 +143,7 @@ export default function TripMap({ trip, open, focus, onOpenChange, onSelectPlace
         { padding: open ? [80, 60] : [40, 40], maxZoom: 14 }, // 拡大表示では、名前が端で切れないように余白を広げる
       );
     }
-  }, [placesKey, open]);
+  }, [placesKey, open, shown]);
 
   // ＝＝＝ 観光地の丸 ＝＝＝
   const spotsKey = JSON.stringify(spots.map((s) => [s.title, s.lat, s.lon]));

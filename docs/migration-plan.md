@@ -30,7 +30,7 @@
 | `weather-icons.js` | `lib/weather.ts`、`lib/weather-art.ts`、`components/WeatherIcon.tsx` | 済 |
 | `storage.js` | `lib/storage.ts` | 済 |
 | `message.js` | `lib/message.ts` | 済 |
-| `state.js`、`main.js` | `components/TripPlanner.tsx` | 一部（スマホ用メニューは段階6） |
+| `state.js`、`main.js` | `components/TripPlanner.tsx` | 済 |
 | `hero.js` | `components/Hero.tsx` | 済 |
 | `timeline.js` | `components/Timeline.tsx` | 済 |
 | `pack.js` | `components/PackList.tsx` | 済 |
@@ -106,9 +106,9 @@
 
 ## 段階6：仕上げと公開
 
-- [ ] スマホ用メニュー（旅程・地図・持ち物・追加）と、旅程の上の「準備する」ボタン
-- [ ] 元のアプリと並べて、PC幅とスマホ幅で全機能を見比べる
-- [ ] README を書き直す
+- [x] スマホ用メニュー（旅程・地図・持ち物・追加）と、旅程の上の「準備する」ボタン
+- [x] 元のアプリと並べて、PC幅とスマホ幅で全機能を見比べる
+- [x] README を書き直す
 - [ ] 公開先に `OPENWEATHER_API_KEY` を設定して公開する
 
 **完了の目安**：公開したURLで、全機能がスマホでも動く
@@ -122,7 +122,7 @@
 3. **SortableJS と React が同じ要素を動かす**
    ドラッグが終わったら SortableJS が動かした要素を元の位置に戻し、React の state を変えて並べ直す。ドラッグ中は旅程を作り直さない。
 4. **CSS が `body` の状態を見ている**
-   `no-trips`・`map-open`・`dragging` のクラスと `data-tab` は `body` に付ける必要がある。state が変わったときに `useEffect` で反映する。
+   `no-trips`・`map-open`・`dragging` のクラスと `data-tab` は `body` に付ける必要がある。state が変わったときに `useEffect` で反映する。ただし `data-tab` は `useLayoutEffect` で反映する。`useEffect` だと、地図が「表示された」と判断して大きさを測るときに、まだ隠れたまま（大きさ0）で、ピンが地図の外に出てしまう。
 5. **市区町村名の表（`muni.js`）は普通の JSON ではない**
    国土地理院のスクリプトで、`window.GSI` に値を入れる。元と同じように script として読み込む。
 6. **観光地の距離計算が地図に頼っている**

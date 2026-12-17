@@ -7,18 +7,17 @@ type Props = {
   trip: Trip;
   weather: WeatherByPlace;
   onCheck: (key: string, checked: boolean) => void;
+  inert: boolean; // 地図の拡大表示中は操作できないようにする
 };
 
 // 持ち物チェックリスト（中身を決めるのは lib/checklist.ts）
-export default function PackList({ trip, weather, onCheck }: Props) {
+export default function PackList({ trip, weather, onCheck, inert }: Props) {
   const [open, setOpen] = useState(false);
-  const items = trip.places.length
-    ? buildChecklist(trip.places.map((place) => ({ place, visitItems: weather[place.id]?.visitItems ?? null })))
-    : [];
+  const items = checklistOf(trip, weather);
 
   // 普段は折りたたんでおき、見出しを押すと開く（スマホの持ち物画面では、CSSでいつも開いておく）
   return (
-    <section id="pack" className="card">
+    <section id="pack" className="card" inert={inert}>
       <h2>
         <button type="button" id="pack-toggle" aria-expanded={open} aria-controls="pack-body" onClick={() => setOpen(!open)}>
           持ち物 <span className="pack-left">{progressText(items, trip)}</span>
@@ -57,7 +56,13 @@ function PlaceNames({ item, total }: { item: ChecklistItem; total: number }) {
   return <small>{item.places.slice(0, 2).join("、") + more}</small>;
 }
 
-function progressText(items: ChecklistItem[], trip: Trip): string {
+export function checklistOf(trip: Trip, weather: WeatherByPlace): ChecklistItem[] {
+  if (trip.places.length === 0) return [];
+  return buildChecklist(trip.places.map((place) => ({ place, visitItems: weather[place.id]?.visitItems ?? null })));
+}
+
+// 「あと3つ」「準備OK！」。持ち物がなければ空
+export function progressText(items: ChecklistItem[], trip: Trip): string {
   if (items.length === 0) return "";
   const left = items.filter((item) => !trip.checked[item.key]).length;
   return left === 0 ? "準備OK！" : `あと${left}つ`;
