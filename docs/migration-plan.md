@@ -32,16 +32,16 @@
 | `message.js` | `lib/message.ts` | 済 |
 | `state.js`、`main.js` | `components/TripPlanner.tsx` | 一部（スマホ用メニューは段階6） |
 | `hero.js` | `components/Hero.tsx` | 済 |
-| `timeline.js` | `components/Timeline.tsx` | 一部（表示は済。つまみと「…」のメニューは段階5） |
+| `timeline.js` | `components/Timeline.tsx` | 済 |
 | `pack.js` | `components/PackList.tsx` | 済 |
 | `ui.js` | `components/Dialog.tsx`、`components/Toast.tsx`、`components/Message.tsx` | 済 |
 | `trips.js` | `components/TripsDialog.tsx`、`lib/trips.ts` | 済 |
 | `place-search.js` | `lib/place-search.ts` | 済 |
 | `suggest.js` | `components/SuggestInput.tsx` | 済 |
 | `places.js` | `components/AddPlaceForm.tsx`、`components/PlaceDialog.tsx`、`components/FarDialog.tsx` | 済 |
-| `map.js` | `components/TripMap.tsx`、`components/TripMapLoader.tsx` | 一部（「近くの観光地を見る」は段階5） |
-| `schedule.js` | `lib/schedule.ts`、`components/Timeline.tsx`、`components/StopMenu.tsx` | 一部（計算は済。画面は段階5） |
-| `spots.js` | `lib/spots.ts`、`components/Spots.tsx` | 段階5 |
+| `map.js` | `components/TripMap.tsx`、`components/TripMapLoader.tsx` | 済 |
+| `schedule.js` | `lib/schedule.ts`、`components/Timeline.tsx`、`components/StopMenu.tsx`、`components/DateDialog.tsx` | 済 |
+| `spots.js` | `lib/spots.ts`、`components/Spots.tsx`、`components/useSpots.ts` | 済 |
 | `api-key.js` | なし | 移さない |
 
 ## 段階0：土台を整える
@@ -97,10 +97,10 @@
 
 ## 段階5：日程の変更と観光地
 
-- [ ] `sortablejs` と `@types/sortablejs` を追加し、ドラッグで並べ替えられるようにする
-- [ ] 「…」メニュー（日付を変更・上へ・下へ・編集・削除）と、矢印キーでの移動。段階3では「…」を押すと編集画面が直接開くので、メニューに変える
-- [ ] `lib/spots.ts`、`Spots.tsx`：近くの観光地、旅程への追加、地図の丸印
-- [ ] 地図の吹き出しの「近くの観光地を見る」
+- [x] `sortablejs` と `@types/sortablejs` を追加し、ドラッグで並べ替えられるようにする
+- [x] 「…」メニュー（日付を変更・上へ・下へ・編集・削除）と、矢印キーでの移動。段階3では「…」を押すと編集画面が直接開くので、メニューに変える
+- [x] `lib/spots.ts`、`Spots.tsx`：近くの観光地、旅程への追加、地図の丸印
+- [x] 地図の吹き出しの「近くの観光地を見る」
 
 **完了の目安**：マウス・スマホの長押し・キーボードのどれでも順番を変えられ、「元に戻す」が効く
 

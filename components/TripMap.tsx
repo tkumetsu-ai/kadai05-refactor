@@ -11,6 +11,7 @@ import { fetchForecast } from "@/components/useWeather";
 import { WeatherIcon } from "@/components/WeatherIcon";
 import { weatherStats } from "@/lib/checklist";
 import { reverseGeocode } from "@/lib/place-search";
+import type { Spot } from "@/lib/spots";
 import type { Candidate, ForecastData, Trip } from "@/lib/types";
 import { groupByDay, visitHours, wxWorst } from "@/lib/weather";
 
@@ -27,6 +28,8 @@ type Props = {
   onOpenChange: (open: boolean) => void;
   onSelectPlace: (id: string) => void;
   onAddPlace: (found: Candidate) => void;
+  spots: Spot[]; // 地図に丸で出す観光地（一覧に出ている分）
+  onFindSpots: (target: { lat: number; lon: number; name: string }) => void; // 「近くの観光地を見る」
 };
 
 // 地図を押したときの吹き出しの中身
@@ -39,10 +42,11 @@ type PopupState = {
   weather: { data: ForecastData | null; badKey: boolean } | null;
 };
 
-export default function TripMap({ trip, open, focus, onOpenChange, onSelectPlace, onAddPlace }: Props) {
+export default function TripMap({ trip, open, focus, onOpenChange, onSelectPlace, onAddPlace, spots, onFindSpots }: Props) {
   const mapElement = useRef<HTMLDivElement>(null);
   const mapRef = useRef<L.Map | null>(null);
   const tripLayer = useRef<L.LayerGroup | null>(null); // 訪問先のピンと順路
+  const spotLayer = useRef<L.LayerGroup | null>(null); // 観光地の丸
   const popupRef = useRef<L.Popup | null>(null);
   const [popup, setPopup] = useState<PopupState | null>(null);
   // 地図の出来事から呼ぶ関数は、いつも最新のものを使う
@@ -54,12 +58,18 @@ export default function TripMap({ trip, open, focus, onOpenChange, onSelectPlace
   // ＝＝＝ 地図を作る（1回だけ）＝＝＝
   useEffect(() => {
     if (!mapElement.current) return;
-    const map = L.map(mapElement.current).setView([DEFAULT_LAT, DEFAULT_LON], 10);
+    // 地図は毎回新しい要素に作る（片付けを後回しにしても、次の地図と場所が重ならないように）
+    const container = document.createElement("div");
+    container.style.height = "100%";
+    container.style.borderRadius = "inherit"; // 角の丸みは #map に合わせる
+    mapElement.current.append(container);
+    const map = L.map(container).setView([DEFAULT_LAT, DEFAULT_LON], 10);
     L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
       maxZoom: 18,
       attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
     }).addTo(map);
     tripLayer.current = L.layerGroup().addTo(map);
+    spotLayer.current = L.layerGroup().addTo(map);
     mapRef.current = map;
 
     // 地図を押す：その地点の今日の天気を吹き出しで表示する
@@ -77,7 +87,12 @@ export default function TripMap({ trip, open, focus, onOpenChange, onSelectPlace
     map.on("popupclose", () => setPopup(null));
 
     return () => {
-      map.remove();
+      // ズームのアニメーションは、始まってから0.25秒後に Leaflet が後片付けをする（地図を消しても取り消されない）
+      // その前に片付けると、消えた地図を触ってエラーになるので、画面からはすぐ外し、片付けは少し待ってから行う
+      map.stop();
+      map.off();
+      container.remove();
+      setTimeout(() => map.remove(), 500);
       mapRef.current = null;
     };
   }, []);
@@ -126,6 +141,28 @@ export default function TripMap({ trip, open, focus, onOpenChange, onSelectPlace
       );
     }
   }, [placesKey, open]);
+
+  // ＝＝＝ 観光地の丸 ＝＝＝
+  const spotsKey = JSON.stringify(spots.map((s) => [s.title, s.lat, s.lon]));
+  useEffect(() => {
+    const layer = spotLayer.current;
+    if (!layer) return;
+    layer.clearLayers();
+    (JSON.parse(spotsKey) as [string, number, number][]).forEach(([title, lat, lon]) => {
+      const label = document.createElement("b");
+      label.textContent = title;
+      L.circleMarker([lat, lon], {
+        radius: 7,
+        color: "#27405e",
+        weight: 2,
+        fillColor: "#5fb3dc",
+        fillOpacity: 1,
+        bubblingMouseEvents: false,
+      })
+        .bindPopup(label)
+        .addTo(layer);
+    });
+  }, [spotsKey]);
 
   // ＝＝＝ 選んだ訪問先へ動かす ＝＝＝
   useEffect(() => {
@@ -181,6 +218,10 @@ export default function TripMap({ trip, open, focus, onOpenChange, onSelectPlace
               mapRef.current?.closePopup();
               onAddPlace(found);
             }}
+            onFindSpots={(target) => {
+              mapRef.current?.closePopup();
+              onFindSpots(target);
+            }}
           />,
           popup.element,
         )}
@@ -188,8 +229,14 @@ export default function TripMap({ trip, open, focus, onOpenChange, onSelectPlace
   );
 }
 
-// 吹き出しの中身：住所と今日の天気、旅程に追加するボタン
-function PopupContent({ popup, onAdd }: { popup: PopupState; onAdd: (found: Candidate) => void }) {
+// 吹き出しの中身：住所と今日の天気、旅程に追加するボタン、近くの観光地を見るボタン
+type PopupProps = {
+  popup: PopupState;
+  onAdd: (found: Candidate) => void;
+  onFindSpots: (target: { lat: number; lon: number; name: string }) => void;
+};
+
+function PopupContent({ popup, onAdd, onFindSpots }: PopupProps) {
   const { title, weather } = popup;
   if (title === null || weather === null) return <div className="map-popup">確認しています...</div>;
   return (
@@ -207,6 +254,16 @@ function PopupContent({ popup, onAdd }: { popup: PopupState; onAdd: (found: Cand
         }}
       >
         旅程に追加
+      </button>
+      <button
+        type="button"
+        className="pill"
+        onClick={(e) => {
+          e.stopPropagation(); // 「旅程に追加」と同じ理由
+          onFindSpots({ lat: popup.lat, lon: popup.lon, name: title });
+        }}
+      >
+        近くの観光地を見る
       </button>
     </div>
   );

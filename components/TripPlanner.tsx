@@ -2,20 +2,26 @@
 
 import { use, useCallback, useEffect, useRef, useState } from "react";
 import { browser } from "react-dom";
+import { reverseGeocode } from "@/lib/place-search";
 import AddPlaceForm, { type AddPlaceHandle } from "@/components/AddPlaceForm";
 import { Brand, LogoMark } from "@/components/Brand";
 import FarDialog from "@/components/FarDialog";
 import Hero from "@/components/Hero";
 import PackList from "@/components/PackList";
 import PlaceDialog from "@/components/PlaceDialog";
-import Timeline from "@/components/Timeline";
+import DateDialog from "@/components/DateDialog";
+import Spots, { SPOTS_FIRST } from "@/components/Spots";
+import Timeline, { type StopFocus } from "@/components/Timeline";
 import type { MapFocus } from "@/components/TripMap";
 import TripMap from "@/components/TripMapLoader";
 import Toast, { type ToastContent } from "@/components/Toast";
 import TripsDialog, { type PendingPlace } from "@/components/TripsDialog";
+import { useSpots, type SpotTarget } from "@/components/useSpots";
 import { useWeather } from "@/components/useWeather";
 import { WeatherMarks } from "@/components/WeatherIcon";
 import { formatDay, newId, todayString } from "@/lib/date";
+import { applySchedule, moveToDate, savedOrder, type ScheduleItem } from "@/lib/schedule";
+import { isSpotInTrip, type Spot } from "@/lib/spots";
 import { firstTripId, loadTrips, saveTrips, tripDays } from "@/lib/storage";
 import { editTrip, makePlace, nearestDay, withPlaces } from "@/lib/trips";
 import type { Candidate, Trip } from "@/lib/types";
@@ -26,7 +32,8 @@ const FAR_DAYS = 14; // 既存の訪問日からこの日数以上離れた日�
 type OpenDialog =
   | { type: "trips"; startWithForm: boolean; firstPlace: PendingPlace | null }
   | { type: "place"; placeId: string }
-  | { type: "far"; pending: PendingPlace };
+  | { type: "date"; placeId: string }
+  | { type: "far"; pending: PendingPlace; keepSpots: boolean };
 
 // 画面全体。選んでいる旅行・日・訪問先と、天気の結果をここでまとめて持つ
 export default function TripPlanner() {
@@ -42,10 +49,18 @@ export default function TripPlanner() {
   const [toast, setToast] = useState<ToastContent | null>(null);
   const [mapOpen, setMapOpen] = useState(false); // 地図の拡大表示
   const [mapFocus, setMapFocus] = useState<MapFocus | null>(null);
+  const [stopFocus, setStopFocus] = useState<StopFocus | null>(null);
+  const [spotsAt, setSpotsAt] = useState<SpotTarget | null>(null); // 地図で選んだ「近くの観光地を見る」場所
+  const [allSpots, setAllSpots] = useState(false); // 「もっと見る」を押した
   const addForm = useRef<AddPlaceHandle>(null);
 
   const trip = trips.find((t) => t.id === tripId);
   const { weather, retry } = useWeather(trip ? trip.places : []);
+  // 「元に戻す」などで後から呼ばれる関数が、その時点で選んでいる旅行を知るため
+  const currentTripId = useRef(tripId);
+  useEffect(() => {
+    currentTripId.current = tripId;
+  });
 
   // CSS が body のクラスを見て、プランがないときの画面に切り替える
   useEffect(() => {
@@ -60,6 +75,15 @@ export default function TripPlanner() {
   const day = pickedDay && days.includes(pickedDay) ? pickedDay : days.find((d) => d >= todayString()) || days[0];
   const place = trip?.places.find((p) => p.id === pickedPlaceId) || trip?.places.find((p) => p.date === day);
 
+  // 周辺の観光地：地図で選んだ場所か、選んでいる訪問先の近く
+  const spotTarget = spotsAt ?? (place ? { lat: place.lat, lon: place.lon, name: place.name } : null);
+  const spots = useSpots(spotTarget);
+  const shownSpots = spots.loading || spots.failed ? [] : allSpots ? spots.spots : spots.spots.slice(0, SPOTS_FIRST);
+  function changeSpotTarget(target: SpotTarget | null) {
+    setSpotsAt(target);
+    setAllSpots(false);
+  }
+
   // ＝＝＝ 保存 ＝＝＝
   // 別のタブでの変更を消さないように、保存してある最新の旅行を読み直してから変える
   function changeTrips(change: (trips: Trip[]) => Trip[]): Trip[] {
@@ -73,6 +97,7 @@ export default function TripPlanner() {
 
   // ＝＝＝ 選択 ＝＝＝
   function selectTrip(id: string | null) {
+    changeSpotTarget(null);
     setTripId(id);
     setPickedDay(null);
     setPickedPlaceId(null);
@@ -90,6 +115,7 @@ export default function TripPlanner() {
     const selected = trip?.places.find((p) => p.id === id);
     if (!selected) return;
     const newDay = selected.date;
+    changeSpotTarget(null);
     setPickedPlaceId(id);
     setMapFocus((prev) => ({ lat: selected.lat, lon: selected.lon, n: (prev?.n ?? 0) + 1 }));
     setPickedDay(newDay);
@@ -130,25 +156,69 @@ export default function TripPlanner() {
   }
 
   // ＝＝＝ 訪問先 ＝＝＝
-  // 追加の入口。日付が離れすぎていたら、先に確認する
-  function requestAdd(found: Candidate) {
+  // 追加の入口（検索・地図・周辺の観光地のすべてで使う）。日付が離れすぎていたら、先に確認する
+  // keepSpots：周辺の観光地の一覧を残す（一覧から続けて追加できるように、選んでいる訪問先を変えない）
+  function requestAdd(found: Candidate, keepSpots = false) {
     if (!trip) return;
     const date = addDate || day;
-    if (nearestDay(trip, date).distance < FAR_DAYS) commitAdd(trip.id, found, date);
-    else setDialog({ type: "far", pending: { found, date } });
+    if (nearestDay(trip, date).distance < FAR_DAYS) commitAdd(trip.id, found, date, keepSpots);
+    else setDialog({ type: "far", pending: { found, date }, keepSpots });
   }
-  function commitAdd(id: string, found: Candidate, date: string) {
+  function commitAdd(id: string, found: Candidate, date: string, keepSpots = false) {
     const added = makePlace(found, date);
     changeTrip(id, (t) => withPlaces(t, [...t.places, added]));
     setPickedDay(date);
-    setPickedPlaceId(added.id);
     setAddDate(null);
-    addForm.current?.reset();
+    if (!keepSpots) {
+      changeSpotTarget(null);
+      setPickedPlaceId(added.id);
+      addForm.current?.reset();
+    }
     setToast({
       text: `「${added.name}」を${formatDay(date)}に追加しました`,
       undo: () => changeTrip(id, (t) => withPlaces(t, t.places.filter((p) => p.id !== added.id))),
     });
   }
+  // 観光地を旅程に追加する（住所を調べてから）
+  async function addSpot(spot: Spot) {
+    const tripOfSpot = tripId;
+    const address = (await reverseGeocode(spot.lat, spot.lon).catch(() => "")) || "住所不明（地図の位置で登録）";
+    // 待っている間に、別の旅行へ切り替えた・削除した・追加した
+    const latest = loadTrips().find((t) => t.id === tripOfSpot);
+    if (!latest || tripOfSpot !== currentTripId.current || isSpotInTrip(latest, spot)) return;
+    requestAdd({ name: spot.title, address, lat: spot.lat, lon: spot.lon }, true);
+  }
+
+  // ＝＝＝ 日程の変更 ＝＝＝
+  // 並びを保存して、動かした訪問先を選ぶ。「元に戻す」で前の並びに戻せる
+  function changeSchedule(order: ScheduleItem[], placeId: string, part: StopFocus["part"]) {
+    if (!trip) return;
+    const tripOfPlace = trip.id;
+    const before = savedOrder(trip);
+    const moved = trip.places.find((p) => p.id === placeId);
+    const newDate = order.find((o) => o.id === placeId)?.date;
+    if (!moved || !newDate || JSON.stringify(before) === JSON.stringify(order)) return;
+    changeTrip(tripOfPlace, (t) => applySchedule(t, order));
+    if (placeId !== place?.id) changeSpotTarget(null);
+    setPickedPlaceId(placeId);
+    setPickedDay(newDate);
+    setAddDate(null);
+    setStopFocus((prev) => ({ placeId, part, n: (prev?.n ?? 0) + 1 }));
+    setToast({
+      text: moved.date === newDate ? `「${moved.name}」の順番を変えました` : `「${moved.name}」を${formatDay(newDate)}に移しました`,
+      undo: () => {
+        changeTrip(tripOfPlace, (t) => applySchedule(t, before));
+        if (tripOfPlace === currentTripId.current) setPickedDay(moved.date);
+      },
+    });
+  }
+  function changeDate(placeId: string, date: string) {
+    closeDialog();
+    if (!trip) return;
+    const order = moveToDate(trip, placeId, date);
+    if (order) changeSchedule(order, placeId, ".edit-stop");
+  }
+
   function savePlace(id: string, name: string, found: Candidate | null) {
     if (!trip) return;
     changeTrip(trip.id, (t) => ({
@@ -190,6 +260,7 @@ export default function TripPlanner() {
   const openTrips = (startWithForm: boolean, firstPlace: PendingPlace | null = null) =>
     setDialog({ type: "trips", startWithForm, firstPlace });
   const editingPlace = dialog?.type === "place" ? trip?.places.find((p) => p.id === dialog.placeId) : undefined;
+  const datePlace = dialog?.type === "date" ? trip?.places.find((p) => p.id === dialog.placeId) : undefined;
 
   return (
     <>
@@ -232,16 +303,37 @@ export default function TripPlanner() {
                       </svg>
                       地図を確認する
                     </button>
+                    <p id="drag-hint" className="note">
+                      {matchMedia("(pointer: coarse)").matches
+                        ? "長押ししてから動かすと、順番や日にちを変えられます。"
+                        : "ドラッグすると、順番や日にちを変えられます。"}
+                    </p>
                   </div>
                 )}
                 <Timeline
                   trip={trip}
                   weather={weather}
                   selectedPlaceId={place ? place.id : null}
+                  focus={stopFocus}
                   onSelectPlace={selectPlace}
-                  onEditPlace={(id) => setDialog({ type: "place", placeId: id })}
+                  onMove={changeSchedule}
+                  onMenuAction={(id, action) => {
+                    if (action === "delete") deletePlace(id);
+                    else setDialog({ type: action === "date" ? "date" : "place", placeId: id });
+                  }}
                 />
               </section>
+              <Spots
+                trip={trip}
+                target={spotTarget}
+                spots={spots.spots}
+                loading={spots.loading}
+                failed={spots.failed}
+                showAll={allSpots}
+                onShowAll={() => setAllSpots(true)}
+                onRetry={spots.retry}
+                onAdd={addSpot}
+              />
             </div>
             <aside className="col-side">
               <div inert={mapOpen}>
@@ -253,7 +345,13 @@ export default function TripPlanner() {
                 focus={mapFocus}
                 onOpenChange={setMapOpen}
                 onSelectPlace={selectPlace}
-                onAddPlace={requestAdd}
+                onAddPlace={(found) => requestAdd(found)}
+                spots={shownSpots}
+                onFindSpots={(target) => {
+                  setMapOpen(false);
+                  changeSpotTarget(target);
+                  document.getElementById("nearby")?.scrollIntoView({ block: "start" });
+                }}
               />
             </aside>
           </main>
@@ -286,13 +384,14 @@ export default function TripPlanner() {
           onClose={closeDialog}
         />
       )}
+      {datePlace && <DateDialog place={datePlace} onSave={(date) => changeDate(datePlace.id, date)} onClose={closeDialog} />}
       {trip && dialog?.type === "far" && (
         <FarDialog
           trip={trip}
           date={dialog.pending.date}
           onAdd={() => {
             closeDialog();
-            commitAdd(trip.id, dialog.pending.found, dialog.pending.date);
+            commitAdd(trip.id, dialog.pending.found, dialog.pending.date, dialog.keepSpots);
           }}
           onNewTrip={() => openTrips(true, dialog.pending)}
           onClose={closeDialog}
