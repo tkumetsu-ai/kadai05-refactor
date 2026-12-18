@@ -27,4 +27,4 @@ https://tour-planner-gilt.vercel.app/
   - Wikipedia：場所の検索、近くの観光地
   - Photon（OpenStreetMap）：場所の検索
   - OpenStreetMap：地図の画像
-- [使ったライブラリ] jQuery、Leaflet、SortableJS
+- [使ったライブラリ] Next.js、React、TypeScript、Leaflet、SortableJS
